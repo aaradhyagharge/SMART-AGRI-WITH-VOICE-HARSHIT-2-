@@ -5,6 +5,11 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import HTMLResponse, FileResponse
 from contextlib import asynccontextmanager
 import asyncio
+import base64
+import hmac
+import os
+from starlette.datastructures import Headers
+from starlette.responses import PlainTextResponse
 import json
 from datetime import datetime
 from typing import List, Dict, Set
@@ -93,14 +98,38 @@ app = FastAPI(
     lifespan=lifespan
 )
 
+class BackendAccess:
+    """Keep discovery and health public while protecting farm data on Railway."""
+    def __init__(self, app):
+        self.app = app
+        key = os.getenv("BACKEND_API_KEY")
+        if not key and os.getenv("RAILWAY_SERVICE_ID"):
+            raise RuntimeError("BACKEND_API_KEY is required on Railway")
+        self.expected = b"Basic " + base64.b64encode(f"admin:{key}".encode()) if key else None
+
+    async def __call__(self, scope, receive, send):
+        if self.expected and scope["type"] in ("http", "websocket") and scope["path"] not in ("/", "/health"):
+            auth = Headers(scope=scope).get("authorization", "").encode("latin1")
+            if not hmac.compare_digest(auth, self.expected):
+                if scope["type"] == "websocket":
+                    await send({"type": "websocket.close", "code": 1008})
+                    return
+                response = PlainTextResponse("Login required", status_code=401,
+                                             headers={"WWW-Authenticate": 'Basic realm="Smart Agriculture"'})
+                return await response(scope, receive, send)
+        await self.app(scope, receive, send)
+
+
 # CORS middleware
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],  # In production, specify actual origins
-    allow_credentials=True,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.add_middleware(BackendAccess)
 
 # Include routers
 app.include_router(fields.router)
