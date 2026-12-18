@@ -5,8 +5,8 @@ from typing import List, Optional
 from datetime import datetime, timedelta
 
 from app.database import get_db
-from app.models import Field, SensorReading, Alert, AlertSeverity
-from app.schemas import DashboardData, FieldSummary, TimeSeriesData, HistoricalAnalysis
+from app.models import IrrigationEvent, Field, SensorReading, Alert, AlertSeverity
+from app.schemas import IrrigationStatus, DashboardData, FieldSummary, TimeSeriesData, HistoricalAnalysis
 from app.services.sensor_service import SensorService
 from app.services.prediction_service import PredictionService
 from app.services.irrigation_service import IrrigationService
@@ -44,7 +44,6 @@ def get_dashboard_data(db: Session = Depends(get_db)):
         )
 
         # Get last irrigation
-        from app.models import IrrigationEvent, IrrigationStatus
         last_irrigation = db.query(IrrigationEvent).filter(
             IrrigationEvent.field_id == field.id,
             IrrigationEvent.status == IrrigationStatus.COMPLETED
@@ -103,7 +102,6 @@ def get_field_dashboard(field_id: int, db: Session = Depends(get_db)):
         "humidity"
     )
 
-    from app.models import IrrigationEvent, IrrigationStatus
     last_irrigation = db.query(IrrigationEvent).filter(
         IrrigationEvent.field_id == field_id,
         IrrigationEvent.status == IrrigationStatus.COMPLETED

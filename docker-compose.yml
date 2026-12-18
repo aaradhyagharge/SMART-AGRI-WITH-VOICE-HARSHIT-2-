@@ -44,7 +44,7 @@ services:
       dockerfile: Dockerfile
     container_name: smart-agri-app
     environment:
-      - DATABASE_URL=postgresql://agri_user:${POSTGRES_PASSWORD:-secure_password}@postgres:5432/smart_agriculture
+      - DATABASE_URL=${DATABASE_URL:-postgresql://agri_user:${POSTGRES_PASSWORD:-secure_password}@postgres:5432/smart_agriculture}
       - REDIS_URL=redis://redis:6379/0
       - DEBUG=false
       - HOST=0.0.0.0
@@ -71,7 +71,7 @@ services:
     container_name: smart-agri-celery
     command: celery -A app.tasks worker --loglevel=info
     environment:
-      - DATABASE_URL=postgresql://agri_user:${POSTGRES_PASSWORD:-secure_password}@postgres:5432/smart_agriculture
+      - DATABASE_URL=${DATABASE_URL:-postgresql://agri_user:${POSTGRES_PASSWORD:-secure_password}@postgres:5432/smart_agriculture}
       - REDIS_URL=redis://redis:6379/0
       - DEBUG=false
     depends_on:
@@ -94,7 +94,7 @@ services:
     container_name: smart-agri-celery-beat
     command: celery -A app.tasks beat --loglevel=info
     environment:
-      - DATABASE_URL=postgresql://agri_user:${POSTGRES_PASSWORD:-secure_password}@postgres:5432/smart_agriculture
+      - DATABASE_URL=${DATABASE_URL:-postgresql://agri_user:${POSTGRES_PASSWORD:-secure_password}@postgres:5432/smart_agriculture}
       - REDIS_URL=redis://redis:6379/0
       - DEBUG=false
     depends_on:

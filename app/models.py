@@ -141,8 +141,8 @@ class Alert(Base):
     id = Column(Integer, primary_key=True, index=True)
     field_id = Column(Integer, ForeignKey("fields.id"), nullable=False, index=True)
     sensor_id = Column(Integer, ForeignKey("sensors.id"), nullable=True, index=True)
-    alert_type = Column(Enum(AlertType), nullable=False, index=True)
-    severity = Column(Enum(AlertSeverity), nullable=False, index=True)
+    alert_type = Column(Enum(AlertType, inherit_schema=True), nullable=False, index=True)
+    severity = Column(Enum(AlertSeverity, inherit_schema=True), nullable=False, index=True)
     title = Column(String(200), nullable=False)
     message = Column(Text, nullable=False)
     value = Column(Float, nullable=True)  # The value that triggered the alert

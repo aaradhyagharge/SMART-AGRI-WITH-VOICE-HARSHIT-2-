@@ -7,7 +7,7 @@ app:
   port: 8000
 
 database:
-  url: "sqlite:///./smart_agriculture.db"
+  # Set DATABASE_URL in .env or the process environment.
   echo: false
 
 redis:

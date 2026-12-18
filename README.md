@@ -1,5 +1,43 @@
 # Smart Agriculture - Virtual IoT Farm Monitoring System
 
+## FastAPI backend and Supabase PostgreSQL
+
+Use Python 3.11 from the repository root. Stop the Flask simulators and FastAPI
+before importing. Use an empty `agri` schema in the intended Supabase project.
+The database role needs permission to create the schema and its tables.
+Keep `agri` outside the schemas exposed through the Supabase Data API.
+
+```powershell
+uv venv .venv --python 3.11
+uv pip install --python .venv/Scripts/python.exe -r requirements.txt
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+Set `DATABASE_URL` in the ignored `.env` file to the session pooler URI
+from Supabase Connect (port 5432). URL-encode the password and include
+`?sslmode=require`. A process environment variable overrides the file.
+Without a URL the local backend still uses SQLite. The importer refuses SQLite targets.
+
+```powershell
+.venv/Scripts/python.exe -m app.migrate_legacy
+.venv/Scripts/python.exe -m app.migrate_legacy --apply
+.venv/Scripts/python.exe -m uvicorn app.main:app --port 8000
+```
+
+The preview reads both Flask databases in read-only mode. The import creates
+tables, refuses nonempty targets and commits all rows together. It matches
+field metadata, converts acres to hectares, sets missing locations to Unknown,
+and treats Flask timestamps as India time before converting to UTC. It splits
+each snapshot into four sensor readings. It removes duplicate events ignoring
+local IDs and uses the newest snapshot's active anomalies to mark alerts open.
+The original SQLite files remain unchanged. Check `/dashboard/` and `/alerts/active`
+after launch. The scheduler can generate new readings and alerts.
+
+For an isolated integration test, install `pgserver==0.1.4` in the same
+environment and run `python -m tests.check_import` with that interpreter.
+
+## Legacy Flask application
+
 A comprehensive Flask-based smart agriculture platform for monitoring environmental conditions, managing irrigation, detecting anomalies, and predicting water requirements across multiple agricultural fields.
 
 ## 🌾 Expected Outcomes Implemented
