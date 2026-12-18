@@ -3,16 +3,12 @@
 # PHASE 6: PREDICT IRRIGATION REQUIREMENTS
 # ==========================================
 
-import sqlite3
-import os
+from flask import g
+from models import Field
+from services.farm import field_data, history
 from datetime import datetime, timedelta
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Tuple
 from statistics import mean, stdev
-import math
-
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DB_PATH = os.path.join(BASE_DIR, "..", "database", "farm.db")
-
 
 # ==========================================
 # CROP-SPECIFIC CONFIGURATIONS
@@ -130,50 +126,16 @@ SOIL_EFFICIENCY = {
 # DATABASE HELPERS
 # ==========================================
 
-def get_db():
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
-    return conn
+def get_field(field_id):
+    field = g.db.query(Field).filter_by(id=field_id, is_active=True).first()
+    return field_data(g.db, field) if field else None
 
+def get_sensor_history(field_id, days=30):
+    return history(field_id, 500, g.db, since=datetime.utcnow()-timedelta(days=days))
 
-def get_field(field_id: int) -> Optional[Dict]:
-    conn = get_db()
-    field = conn.execute(
-        "SELECT * FROM fields WHERE id = ?", (field_id,)
-    ).fetchone()
-    conn.close()
-    return dict(field) if field else None
+def get_recent_history(field_id, limit=100):
+    return history(field_id, limit, g.db)
 
-
-def get_sensor_history(field_id: int, days: int = 30) -> List[Dict]:
-    conn = get_db()
-    cutoff = (datetime.now() - timedelta(days=days)).isoformat()
-    history = conn.execute("""
-        SELECT moisture, temperature, humidity, rainfall, timestamp
-        FROM sensor_history
-        WHERE field_id = ? AND timestamp >= ?
-        ORDER BY timestamp ASC
-    """, (field_id, cutoff)).fetchall()
-    conn.close()
-    return [dict(row) for row in history]
-
-
-def get_recent_history(field_id: int, limit: int = 100) -> List[Dict]:
-    conn = get_db()
-    history = conn.execute("""
-        SELECT moisture, temperature, humidity, rainfall, timestamp
-        FROM sensor_history
-        WHERE field_id = ?
-        ORDER BY timestamp DESC, id DESC
-        LIMIT ?
-    """, (field_id, limit)).fetchall()
-    conn.close()
-    return [dict(row) for row in reversed(history)]
-
-
-# ==========================================
-# TREND ANALYSIS
-# ==========================================
 
 def calculate_trend(values: List[float], window: int = 5) -> float:
     if len(values) < 2:
