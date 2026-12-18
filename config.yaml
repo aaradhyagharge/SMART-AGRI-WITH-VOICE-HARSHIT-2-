@@ -1,0 +1,86 @@
+# Smart Agriculture System Configuration
+app:
+  name: "Smart Agriculture Monitoring System"
+  version: "1.0.0"
+  debug: true
+  host: "0.0.0.0"
+  port: 8000
+
+database:
+  url: "sqlite:///./smart_agriculture.db"
+  echo: false
+
+redis:
+  host: "localhost"
+  port: 6379
+  db: 0
+
+sensor:
+  reading_interval_seconds: 300  # 5 minutes
+  thresholds:
+    soil_moisture:
+      min: 20.0
+      max: 80.0
+      critical_min: 10.0
+      critical_max: 90.0
+    temperature:
+      min: 10.0
+      max: 35.0
+      critical_min: 5.0
+      critical_max: 40.0
+    humidity:
+      min: 30.0
+      max: 85.0
+      critical_min: 20.0
+      critical_max: 95.0
+    rainfall:
+      min: 0.0
+      max: 50.0
+      critical_min: 0.0
+      critical_max: 100.0
+
+irrigation:
+  crop_coefficients:
+    wheat: 1.15
+    rice: 1.20
+    maize: 1.20
+    soybean: 1.15
+    cotton: 0.95
+    tomato: 1.15
+    potato: 1.15
+    onion: 1.05
+    carrot: 1.05
+    lettuce: 1.00
+  default_crop: "wheat"
+  efficiency_factor: 0.85
+  et0_default: 5.0  # mm/day reference evapotranspiration
+
+alert:
+  enabled: true
+  channels:
+    - "email"
+    - "websocket"
+    - "log"
+  cooldown_minutes: 30
+  severity_levels:
+    - "info"
+    - "warning"
+    - "critical"
+
+prediction:
+  model_path: "./models"
+  retrain_interval_days: 7
+  forecast_horizon_days: 7
+  features:
+    - "soil_moisture"
+    - "temperature"
+    - "humidity"
+    - "rainfall"
+    - "field_id"
+    - "crop_type"
+    - "day_of_year"
+
+dashboard:
+  refresh_interval_seconds: 30
+  default_time_range_hours: 24
+  max_data_points: 1000

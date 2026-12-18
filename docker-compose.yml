@@ -1,0 +1,137 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database (optional, for production)
+  postgres:
+    image: postgres:15-alpine
+    container_name: smart-agri-postgres
+    environment:
+      POSTGRES_DB: smart_agriculture
+      POSTGRES_USER: agri_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-secure_password}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agri_user -d smart_agriculture"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - smart-agri-network
+
+  # Redis for caching and Celery broker (optional)
+  redis:
+    image: redis:7-alpine
+    container_name: smart-agri-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - smart-agri-network
+
+  # Main application
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: smart-agri-app
+    environment:
+      - DATABASE_URL=postgresql://agri_user:${POSTGRES_PASSWORD:-secure_password}@postgres:5432/smart_agriculture
+      - REDIS_URL=redis://redis:6379/0
+      - DEBUG=false
+      - HOST=0.0.0.0
+      - PORT=8000
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./config.yaml:/app/config.yaml:ro
+      - app_logs:/app/logs
+    networks:
+      - smart-agri-network
+    restart: unless-stopped
+
+  # Celery worker for background tasks (optional)
+  celery-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: smart-agri-celery
+    command: celery -A app.tasks worker --loglevel=info
+    environment:
+      - DATABASE_URL=postgresql://agri_user:${POSTGRES_PASSWORD:-secure_password}@postgres:5432/smart_agriculture
+      - REDIS_URL=redis://redis:6379/0
+      - DEBUG=false
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./config.yaml:/app/config.yaml:ro
+      - app_logs:/app/logs
+    networks:
+      - smart-agri-network
+    restart: unless-stopped
+
+  # Celery beat for scheduled tasks (optional)
+  celery-beat:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: smart-agri-celery-beat
+    command: celery -A app.tasks beat --loglevel=info
+    environment:
+      - DATABASE_URL=postgresql://agri_user:${POSTGRES_PASSWORD:-secure_password}@postgres:5432/smart_agriculture
+      - REDIS_URL=redis://redis:6379/0
+      - DEBUG=false
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./config.yaml:/app/config.yaml:ro
+      - app_logs:/app/logs
+    networks:
+      - smart-agri-network
+    restart: unless-stopped
+
+  # Nginx reverse proxy (optional, for production)
+  nginx:
+    image: nginx:alpine
+    container_name: smart-agri-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - app
+    networks:
+      - smart-agri-network
+    restart: unless-stopped
+    profiles:
+      - production
+
+volumes:
+  postgres_data:
+  redis_data:
+  app_logs:
+
+networks:
+  smart-agri-network:
+    driver: bridge
