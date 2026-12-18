@@ -1,0 +1,37 @@
+name: Deploy backend to Railway
+
+on:
+  push:
+    branches: [backend]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: railway-production-backend
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/backend'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare backend files
+        run: |
+          mkdir -p "$RUNNER_TEMP/backend"
+          cp -r app Dockerfile .dockerignore config.yaml requirements.txt "$RUNNER_TEMP/backend/"
+          npm install --global @railway/cli@5.90.8
+      - name: Deploy production
+        env:
+          RAILWAY_TOKEN: ${{ secrets.SMART_AGRI_RAILWAY_TOKEN }}
+        run: |
+          if [ -z "$RAILWAY_TOKEN" ]; then
+            echo "::error::Set SMART_AGRI_RAILWAY_TOKEN to the production project token in Actions secrets."
+            exit 1
+          fi
+          railway up "$RUNNER_TEMP/backend" --path-as-root --service 49e911f8-af74-46fc-bb99-5bd7fa277fe7 --environment production --ci --yes
