@@ -341,6 +341,7 @@ class HistoricalAnalysis(BaseModel):
 
 
 class CropWaterRequirement(BaseModel):
+    current_soil_moisture: Optional[float] = None
     field_id: int
     field_name: str
     crop_type: str

@@ -319,6 +319,7 @@ class IrrigationService:
             recommendation = f"Soil moisture adequate. Next irrigation estimated in {req['days_until_irrigation']:.1f} days"
 
         return CropWaterRequirement(
+            current_soil_moisture=latest_moisture.value if latest_moisture else None,
             field_id=field_id,
             field_name=field.name,
             crop_type=crop_type,

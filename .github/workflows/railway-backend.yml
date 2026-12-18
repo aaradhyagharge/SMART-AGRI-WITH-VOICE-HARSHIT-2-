@@ -1,8 +1,7 @@
 name: Deploy backend to Railway
 
 on:
-  push:
-    branches: [backend]
+  # Railway watches the backend branch directly. Keep manual deployment available.
   workflow_dispatch:
 
 permissions:
@@ -24,7 +23,7 @@ jobs:
       - name: Prepare backend files
         run: |
           mkdir -p "$RUNNER_TEMP/backend"
-          cp -r app Dockerfile .dockerignore config.yaml requirements.txt "$RUNNER_TEMP/backend/"
+          cp -r app services Dockerfile .dockerignore config.yaml requirements.txt "$RUNNER_TEMP/backend/"
           npm install --global @railway/cli@5.90.8
       - name: Deploy production
         env:

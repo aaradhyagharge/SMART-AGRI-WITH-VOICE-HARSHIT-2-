@@ -45,9 +45,6 @@ def get_irrigation_events(
 @router.get("/events/{event_id}", response_model=IrrigationEventResponse)
 def get_irrigation_event(event_id: int, db: Session = Depends(get_db)):
     """Get a specific irrigation event"""
-    service = IrrigationService(db)
-    event = service.db.query(service.db.query.__self__.entity).filter(service.db.query.__self__.entity.id == event_id).first() if False else service.db.query(service.db.query.__self__.__class__.__bases__[0].__subclasses__()[0]).filter(False)  # Placeholder
-    # Simpler approach:
     from app.models import IrrigationEvent
     event = db.query(IrrigationEvent).filter(IrrigationEvent.id == event_id).first()
     if not event:

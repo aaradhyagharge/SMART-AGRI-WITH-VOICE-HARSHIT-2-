@@ -5,7 +5,8 @@ from typing import List, Optional
 from datetime import datetime, timedelta
 
 from app.database import get_db
-from app.schemas import AlertCreate, AlertUpdate, AlertResponse, AlertSeverity, AlertType
+from app.schemas import AlertCreate, AlertUpdate, AlertResponse
+from app.models import AlertSeverity
 from app.services.alert_service import AlertService
 
 router = APIRouter(prefix="/alerts", tags=["Alerts"])

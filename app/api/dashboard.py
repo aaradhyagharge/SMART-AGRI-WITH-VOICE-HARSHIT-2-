@@ -5,7 +5,7 @@ from typing import List, Optional
 from datetime import datetime, timedelta
 
 from app.database import get_db
-from app.models import IrrigationEvent, Field, SensorReading, Alert, AlertSeverity
+from app.models import IrrigationEvent, Field, Sensor, SensorReading, Alert, AlertSeverity
 from app.schemas import IrrigationStatus, DashboardData, FieldSummary, TimeSeriesData, HistoricalAnalysis
 from app.services.sensor_service import SensorService
 from app.services.prediction_service import PredictionService
@@ -213,6 +213,7 @@ def get_system_statistics(db: Session = Depends(get_db)):
     return {
         "total_fields": total_fields,
         "total_active_sensors": total_sensors,
+        "pending_events": db.query(IrrigationEvent).filter(IrrigationEvent.status == "pending").count(),
         "readings_last_24h": recent_readings,
         "active_alerts": active_alerts,
         "critical_alerts": critical_alerts,

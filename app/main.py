@@ -17,7 +17,7 @@ from typing import List, Dict, Set
 from app.database import init_db, engine
 from app.models import Base
 from app.config import settings
-from app.api import fields, sensors, irrigation, alerts, dashboard
+from app.api import smartfarm, fields, sensors, irrigation, alerts, dashboard
 from app.scheduler import scheduler_lifespan
 
 
@@ -115,12 +115,13 @@ class BackendAccess:
                     await send({"type": "websocket.close", "code": 1008})
                     return
                 response = PlainTextResponse("Login required", status_code=401,
-                                             headers={"WWW-Authenticate": 'Basic realm="Smart Agriculture"'})
+                                             headers={} if scope.get("path") not in ("/docs", "/openapi.json", "/redoc") else {"WWW-Authenticate": 'Basic realm="Smart Agriculture"'})
                 return await response(scope, receive, send)
         await self.app(scope, receive, send)
 
 
-# CORS middleware
+# Handle browser preflight before requiring authentication.
+app.add_middleware(BackendAccess)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],  # In production, specify actual origins
@@ -129,9 +130,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.add_middleware(BackendAccess)
-
 # Include routers
+app.include_router(smartfarm.router)
 app.include_router(fields.router)
 app.include_router(sensors.router)
 app.include_router(irrigation.router)

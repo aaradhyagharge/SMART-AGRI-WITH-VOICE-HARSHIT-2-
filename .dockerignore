@@ -2,6 +2,9 @@
 !Dockerfile
 !requirements.txt
 !config.yaml
+!services/
+!services/anomaly.py
+!services/irrigation.py
 !app/
 !app/**
 app/**/__pycache__/

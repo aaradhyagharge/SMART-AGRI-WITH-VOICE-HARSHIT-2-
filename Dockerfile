@@ -5,6 +5,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 RUN useradd -m appuser && mkdir models && chown appuser models
 COPY app/ ./app/
+COPY services/anomaly.py services/irrigation.py ./services/
 COPY config.yaml .
 USER appuser
 EXPOSE 10000
