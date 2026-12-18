@@ -1,9 +1,3 @@
 [build]
   command = "npm run build"
   publish = "dist"
-
-# Let Vue Router handle direct links and page refreshes.
-[[redirects]]
-  from = "/*"
-  to = "/index.html"
-  status = 200
